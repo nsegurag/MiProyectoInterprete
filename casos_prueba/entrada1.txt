@@ -1,0 +1,26 @@
+<funcion>
+    // ERROR 1: Sintáctico -> Separador ';' en lugar de ','
+    <parametros>var1; var2; 10</parametros>
+
+    <codigo>
+        // ERROR 2: Léxico -> Caracter '#' no reconocido
+        # Esto es un comentario inválido
+        x = 10;
+
+        <if>
+            <condicion>x > 0</condicion>
+            <codigo>
+                // ERROR 3: Sintáctico -> Falta ';'
+                y = 20
+            </codigo>
+        // ERROR 4: Sintáctico -> Falta </if>
+        
+        <do>
+            // ERROR 5: Sintáctico -> <condicion> antes de <codigo>
+            <condicion>x < 100</condicion>
+            <codigo>
+                x = x + 1;
+            </codigo>
+        </do>
+    </codigo>
+// ERROR 6: Sintáctico -> Falta </funcion>

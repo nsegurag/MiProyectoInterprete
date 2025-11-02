@@ -1,0 +1,119 @@
+package analizador;
+
+import java_cup.runtime.Symbol;
+
+parser code {:
+    public int fun_validas = 0;
+    public int fun_invalidas = 0;
+    public int param_validos = 0;
+    public int param_invalidos = 0; 
+    public int asig_validas = 0;
+    public int asig_invalidas = 0;
+    public int if_validos = 0;
+    public int if_invalidos = 0;
+    public int do_validos = 0;
+    public int do_invalidos = 0;
+    public int cond_validas = 0;
+    public int cond_invalidas = 0;
+    public int err_sintacticos = 0;
+    
+    public void syntax_error(Symbol cur_token) {
+        System.out.println("Error Sintáctico: Token inesperado '" + cur_token.value + 
+                           "' en la línea " + (cur_token.left + 1) + ", columna " + (cur_token.right + 1) + ".");
+        
+        err_sintacticos++;
+
+    }
+
+    public void unrecovered_syntax_error(Symbol cur_token) {
+        System.out.println("Error Sintáctico Grave: No se pudo recuperar del error cerca del token '" + 
+                           cur_token.value + "' en la línea " + (cur_token.left + 1) + ".");
+    }
+:};
+
+terminal ET_FUNCION_A, ET_FUNCION_C, ET_PARAM_A, ET_PARAM_C, ET_CODIGO_A, ET_CODIGO_C;
+terminal ET_IF_A, ET_IF_C, ET_DO_A, ET_DO_C, ET_COND_A, ET_COND_C;
+terminal OP_ASIGNACION, OP_MAYOR, OP_MENOR, OP_AND, OP_SUMA, OP_RESTA, OP_MULTI;
+terminal DELIM_PYC, DELIM_COMA;
+
+terminal String IDENTIFICADOR, NUMERO;
+
+non terminal programa, lista_funciones, funcion, parametros, lista_params, param, codigo, lista_sentencias;
+non terminal sentencia, asignacion, estructura_if, estructura_do, condicion, expresion_logica;
+non terminal comparacion, expresion_aritmetica;
+
+precedence left OP_SUMA, OP_RESTA;
+precedence left OP_MULTI;
+
+start with programa;
+
+programa ::= lista_funciones;
+
+lista_funciones ::= lista_funciones funcion
+                  | funcion;
+
+funcion ::= ET_FUNCION_A parametros codigo ET_FUNCION_C
+            {: parser.fun_validas++; :}
+          | ET_FUNCION_A error ET_FUNCION_C
+            {: parser.fun_invalidas++; :}
+          ;
+
+parametros ::= ET_PARAM_A lista_params ET_PARAM_C 
+             | ET_PARAM_A ET_PARAM_C
+             | ET_PARAM_A error ET_PARAM_C
+               {: parser.param_invalidos++; :}
+             ; 
+
+lista_params ::= lista_params DELIM_COMA param
+               | param;
+
+param ::= IDENTIFICADOR {: parser.param_validos++; :}
+        | NUMERO {: parser.param_validos++; :};
+
+codigo ::= ET_CODIGO_A lista_sentencias ET_CODIGO_C
+         | ET_CODIGO_A error ET_CODIGO_C
+         ;
+
+lista_sentencias ::= lista_sentencias sentencia
+                   | sentencia;
+
+sentencia ::= asignacion
+            | estructura_if
+            | estructura_do
+            | error DELIM_PYC 
+              {: parser.asig_invalidas++; :}
+            ;
+
+asignacion ::= IDENTIFICADOR OP_ASIGNACION expresion_aritmetica DELIM_PYC
+               {: parser.asig_validas++; :}
+               ;
+
+estructura_if ::= ET_IF_A condicion codigo ET_IF_C
+                  {: parser.if_validos++; :}
+                | ET_IF_A error ET_IF_C
+                  {: parser.if_invalidos++; :}
+                ;
+
+estructura_do ::= ET_DO_A codigo condicion ET_DO_C
+                  {: parser.do_validos++; :}
+                | ET_DO_A error ET_DO_C
+                  {: parser.do_invalidos++; :}
+                ;
+
+condicion ::= ET_COND_A expresion_logica ET_COND_C
+              {: parser.cond_validas++; :}
+            | ET_COND_A error ET_COND_C
+              {: parser.cond_invalidas++; :}
+            ;
+
+expresion_logica ::= expresion_logica OP_AND comparacion
+                   | comparacion;
+
+comparacion ::= expresion_aritmetica OP_MAYOR expresion_aritmetica
+              | expresion_aritmetica OP_MENOR expresion_aritmetica;
+              
+expresion_aritmetica ::= expresion_aritmetica OP_SUMA expresion_aritmetica
+                       | expresion_aritmetica OP_RESTA expresion_aritmetica
+                       | expresion_aritmetica OP_MULTI expresion_aritmetica
+                       | IDENTIFICADOR
+                       | NUMERO;
